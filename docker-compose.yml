@@ -1,0 +1,38 @@
+services:
+  # 后端服务
+  backend:
+    build: ./backend
+    container_name: sepmp-backend
+    restart: always
+    ports:
+      - "3001:3001"
+    volumes:
+      # 将宿主机的数据库挂载到容器内
+      - ./data/database.sqlite:/app/database.sqlite
+      # 将宿主机的上传目录挂载到容器内
+      - ./data/uploads:/app/uploads
+      # 挂载日志以便外部查看
+      - ./data/logs:/app/logs
+    env_file:
+      - ./data/.env
+    environment:
+      - NODE_ENV=production
+      - JWT_SECRET=demo_test_key_123456
+
+  # 前端服务 (作为入口服务)
+  frontend:
+    build: 
+      context: ./frontend
+      args:
+        - VITE_APP_BASE_PATH=/  # <--- 在这里修改，比如改为 /project/
+    container_name: sepmp-frontend
+    restart: always
+    ports:
+      - "8848:80" # 直接映射宿主机 8848 端口
+    depends_on:
+      - backend
+    # 网络层会自动让 frontend 容器通过 http://backend:3001 访问后端
+
+networks:
+  default:
+    name: sepmp-network
